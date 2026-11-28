@@ -42,6 +42,7 @@ public static class Extensions
         services.AddScoped<IScreeningRepository, ScreeningRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddHostedService<ExpireReservationJob>();
+        services.AddHostedService<OutboxProcessorReservationsJob>();
         services.Configure<EventTypeOptions>(options =>
         {
             options.Register<SeatReservedEvent>("reservations.seat_reserved");
