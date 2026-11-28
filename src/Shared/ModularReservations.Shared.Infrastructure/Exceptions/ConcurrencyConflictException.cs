@@ -1,6 +1,6 @@
 using ModularReservations.Shared.Exceptions;
 
-namespace ModularReservations.Reservations.Infrastructure.Exceptions;
+namespace ModularReservations.Shared.Infrastructure.Exceptions;
 
 public sealed class ConcurrencyConflictException : AppException
 {
