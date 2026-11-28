@@ -2,7 +2,6 @@ using ModularReservations.Reservations.Application.Exceptions;
 using ModularReservations.Reservations.Application.Interfaces;
 using ModularReservations.Reservations.Domain.Interfaces.Repositories;
 using ModularReservations.Shared.Interfaces.Command;
-using ModularReservations.Shared.Interfaces.Dispatcher;
 
 namespace ModularReservations.Reservations.Application.Commands.ConfirmReservation;
 
@@ -10,12 +9,10 @@ public sealed class ConfirmReservationCommandHandler : ICommandHandler<ConfirmRe
 {
     private readonly IReservationRepository _reservationRepository;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IDispatcher _dispatcher;
 
-    public ConfirmReservationCommandHandler(IReservationRepository reservationRepository, IDispatcher dispatcher, IUnitOfWork unitOfWork)
+    public ConfirmReservationCommandHandler(IReservationRepository reservationRepository, IUnitOfWork unitOfWork)
     {
         _reservationRepository = reservationRepository;
-        _dispatcher = dispatcher;
         _unitOfWork = unitOfWork;
     }
 
@@ -29,11 +26,5 @@ public sealed class ConfirmReservationCommandHandler : ICommandHandler<ConfirmRe
         reservation.ConfirmReservation();
         _reservationRepository.Update(reservation);
         await _unitOfWork.CommitAsync(cancellationToken);
-        foreach (var @event in reservation.Events)
-        {
-            await _dispatcher.PublishAsync(@event, cancellationToken);
-        }
-        reservation.ClearEvents();
-
     }
 }
