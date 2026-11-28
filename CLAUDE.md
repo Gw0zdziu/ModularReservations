@@ -7,7 +7,7 @@ ModularReservations is a learning project: a cinema ticket reservation system in
 - **The owner writes the code.** Do not write production code, tests or fixes on your own initiative. When asked to review, evaluate only (DDD correctness, invariants, naming, boundaries). Give suggestions or implementations only when explicitly asked.
 - Answer in **Polish**, concisely and factually. Code, identifiers and commit messages stay in English.
 - If the owner is right, confirm it in one short sentence and move on. If the owner is wrong, say so directly, explain why and show the facts. Do not change your position without new evidence, and do not over-apologize.
-- Do not review things that were not asked about (e.g. unused parameters when the question is about DDD), but list them as a note when you notice them.
+- Answer only the question asked. No implementation steps, alternatives or notes about other code unless explicitly requested. If something outside the question looks important, mention it in at most one sentence without details.
 - Deferred work goes to the `Open items` section at the end of this file, not just into the chat.
 
 ## Commands
