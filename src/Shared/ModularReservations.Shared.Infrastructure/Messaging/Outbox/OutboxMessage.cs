@@ -7,4 +7,8 @@ public class OutboxMessage
     public required string Content { get; set; }
     public DateTime OccurredOn { get; set; }
     public DateTime? ProcessedOn { get; set; }
+    public int Attempts { get; set; }
+    public int LimitAttempts { get; set; }
+    public DateTime? ErrorDate { get; set; }
+    public string? ErrorMessage { get; set; }
 }

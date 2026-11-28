@@ -18,6 +18,8 @@ public class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage
             .IsRequired();
         builder.Property(p => p.OccurredOn)
             .IsRequired();
+        builder.Property(p => p.LimitAttempts)
+            .HasDefaultValue(20);
         builder.HasIndex(x => new { x.ProcessedOn, x.OccurredOn });
 
     }
