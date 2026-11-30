@@ -16,6 +16,7 @@ using ModularReservations.Reservations.Infrastructure.DbContextReservations;
 using ModularReservations.Reservations.Infrastructure.Jobs;
 using ModularReservations.Reservations.Infrastructure.Persistence;
 using ModularReservations.Reservations.Infrastructure.Repositories;
+using ModularReservations.Shared.Infrastructure.Events;
 using ModularReservations.Shared.Infrastructure.Messaging;
 using ModularReservations.Shared.Interfaces.Command;
 using ModularReservations.Shared.Interfaces.Event;
@@ -31,9 +32,28 @@ public static class Extensions
             ?? throw new InvalidOperationException("Connection string 'Reservations' is missing.");
         services.AddDbContext<ReservationsDbContext>(options => options.UseSqlServer(connectionString,
             sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "reservations")));
-        services.AddScoped<IEventHandler<SeatReservedEvent>, SeatReservedEventHandler>();
-        services.AddScoped<IEventHandler<ReservationExpiredEvent>, ReservationExpiredEventHandler>();
-        services.AddScoped<IEventHandler<ReservationCancelledEvent>, ReservationCancelledEventHandler>();
+        services.AddScoped<SeatReservedEventHandler>();
+        services.AddScoped<IEventHandler<SeatReservedEvent>>(provider =>
+        {
+            var reservationDbContext = provider.GetRequiredService<ReservationsDbContext>();
+            var seatReservedEventHandler = provider.GetRequiredService<SeatReservedEventHandler>();
+            return new EventHandlerDecorator<SeatReservedEvent>(reservationDbContext, seatReservedEventHandler);
+        });
+
+        services.AddScoped<ReservationExpiredEventHandler>();
+        services.AddScoped<IEventHandler<ReservationExpiredEvent>>(provider =>
+        {
+            var reservationDbContext = provider.GetRequiredService<ReservationsDbContext>();
+            var reservationExpiredEventHandler = provider.GetRequiredService<ReservationExpiredEventHandler>();
+            return new EventHandlerDecorator<ReservationExpiredEvent>(reservationDbContext, reservationExpiredEventHandler);
+        });
+        services.AddScoped<ReservationCancelledEventHandler>();
+        services.AddScoped<IEventHandler<ReservationCancelledEvent>>(provider =>
+        {
+            var reservationDbContext = provider.GetRequiredService<ReservationsDbContext>();
+            var reservationCancelledEventHandler = provider.GetRequiredService<ReservationCancelledEventHandler>();
+            return new EventHandlerDecorator<ReservationCancelledEvent>(reservationDbContext, reservationCancelledEventHandler);
+        });
         services.AddScoped<ICommandHandler<ConfirmReservationCommand>, ConfirmReservationCommandHandler>();
         services.AddScoped<ICommandHandler<ReserveSeatCommand>, ReserveSeatCommandHandler>();
         services.AddScoped<ICommandHandler<ExpireReservationCommand>, ExpireReservationCommandHandler>();
