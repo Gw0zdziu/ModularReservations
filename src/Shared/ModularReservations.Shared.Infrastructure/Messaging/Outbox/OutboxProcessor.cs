@@ -60,7 +60,7 @@ public abstract class OutboxProcessor<TDbContext> : BackgroundService where TDbC
                         }
 
                         var @event = (IEvent)JsonSerializer.Deserialize(outboxMessage.Content, type)!;
-                        await dispatcher.PublishAsync(@event, stoppingToken);
+                        await dispatcher.PublishAsync(@event, outboxMessage.Id, stoppingToken);
                         var now = _timeProvider.GetUtcNow().UtcDateTime;
                         outboxMessage.ProcessedOn = now;
                         await dbContext.SaveChangesAsync(stoppingToken);
