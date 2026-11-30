@@ -55,7 +55,6 @@ dotnet test ModularReservations.slnx
 
 ## Open items
 
-- What releases a seat when `ReserveSeat` succeeded but `Reservation.Create` failed for another reason.
 - A payment that arrives after the reservation expired (`ConfirmReservation` throws, no path on the board).
 - Not decided yet: how `Payment` allows another attempt after `PaymentDeclined`.
 - Outbox + inbox: events are published after saving without an outbox, so a failure after saving loses the event (e.g. `Expired` reservation whose seat is never released). `UnitOfWork` exists and repositories do not call `SaveChanges`. Inbox for idempotency, since `Seat.Release` throws on an already free seat.
