@@ -70,6 +70,24 @@ namespace ModularReservations.Reservations.Infrastructure.Persistence.Migrations
                     b.ToTable("Screenings", "reservations");
                 });
 
+            modelBuilder.Entity("ModularReservations.Shared.Infrastructure.Messaging.Inbox.InboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EventHandlerName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Id", "EventHandlerName")
+                        .IsUnique();
+
+                    b.ToTable("InboxMessages", "reservations");
+                });
+
             modelBuilder.Entity("ModularReservations.Shared.Infrastructure.Messaging.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
