@@ -20,11 +20,13 @@ public sealed class SeatReservedEventHandler : IEventHandler<SeatReservedEvent>
         _unitOfWork = unitOfWork;
     }
 
-    public async Task HandleAsync(SeatReservedEvent @event, CancellationToken cancellationToken = default)
+    public async Task HandleAsync(SeatReservedEvent @event, Guid messageId, CancellationToken cancellationToken = default)
     {
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var reservation = Reservation.Create(@event.ReservationId, now, @event.ScreeningId, @event.ReservationDate, @event.SeatId, @event.UserId);
         await _reservationRepository.AddAsync(reservation, cancellationToken);
         await _unitOfWork.CommitAsync(cancellationToken);
     }
+
+
 }

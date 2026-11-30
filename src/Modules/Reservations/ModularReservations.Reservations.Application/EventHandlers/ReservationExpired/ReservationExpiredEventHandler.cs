@@ -17,7 +17,7 @@ public sealed class ReservationExpiredEventHandler : IEventHandler<ReservationEx
         _unitOfWork = unitOfWork;
     }
 
-    public async Task HandleAsync(ReservationExpiredEvent @event, CancellationToken cancellationToken = default)
+    public async Task HandleAsync(ReservationExpiredEvent @event, Guid messageId, CancellationToken cancellationToken = default)
     {
         var screening = await _screeningRepository.GetByIdAsync(@event.ScreeningId, cancellationToken);
         if (screening is null)
