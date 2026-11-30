@@ -18,15 +18,15 @@ public sealed class Dispatcher : IDispatcher
         var commandHandler = _serviceProvider.GetRequiredService<ICommandHandler<TCommand>>();
         await commandHandler.HandleAsync(command, cancellationToken);
 
-    }
+     }
 
-    public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent : IEvent
+    public async Task PublishAsync<TEvent>(TEvent @event, Guid messageId, CancellationToken cancellationToken = default) where TEvent : IEvent
     {
         var handlerType = typeof(IEventHandler<>).MakeGenericType(@event.GetType());
         var handleMethod = handlerType.GetMethod(nameof(IEventHandler<>.HandleAsync))!;
         foreach (var handler in _serviceProvider.GetServices(handlerType))
         {
-            await (Task)handleMethod.Invoke(handler, [@event, cancellationToken])!;
+            await (Task)handleMethod.Invoke(handler, [@event, messageId, cancellationToken])!;
         }
     }
 }
