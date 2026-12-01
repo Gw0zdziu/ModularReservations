@@ -8,6 +8,7 @@ using ModularReservations.Reservations.Application.Commands.ReserveSeat;
 using ModularReservations.Reservations.Application.EventHandlers.ReservationCancelled;
 using ModularReservations.Reservations.Application.EventHandlers.ReservationExpired;
 using ModularReservations.Reservations.Application.EventHandlers.SeatReserved;
+using ModularReservations.Reservations.Application.IntegrationEvents.PaymentCompleted;
 using ModularReservations.Reservations.Application.Interfaces;
 using ModularReservations.Reservations.Domain.Events.Reservations;
 using ModularReservations.Reservations.Domain.Events.Screenings;
@@ -54,6 +55,13 @@ public static class Extensions
             var reservationCancelledEventHandler = provider.GetRequiredService<ReservationCancelledEventHandler>();
             return new EventHandlerDecorator<ReservationCancelledEvent>(reservationDbContext, reservationCancelledEventHandler);
         });
+        services.AddScoped<PaymentCompletedEventHandler>();
+        services.AddScoped<IEventHandler<PaymentCompletedEvent>>(provider =>
+        {
+            var reservationDbContext = provider.GetRequiredService<ReservationsDbContext>();
+            var paymentCompletedEventHandler = provider.GetRequiredService<PaymentCompletedEventHandler>();
+            return new EventHandlerDecorator<PaymentCompletedEvent>(reservationDbContext, paymentCompletedEventHandler);
+        });
         services.AddScoped<ICommandHandler<ConfirmReservationCommand>, ConfirmReservationCommandHandler>();
         services.AddScoped<ICommandHandler<ReserveSeatCommand>, ReserveSeatCommandHandler>();
         services.AddScoped<ICommandHandler<ExpireReservationCommand>, ExpireReservationCommandHandler>();
@@ -70,6 +78,7 @@ public static class Extensions
             options.Register<ReservationExpiredEvent>("reservations.reservation_expired");
             options.Register<ReservationCancelledEvent>("reservations.reservation_cancelled");
             options.Register<ReservationConfirmedEvent>("reservations.reservation_confirmed");
+            options.Register<PaymentCompletedEvent>("payments.payment_completed");
         });
         return services;
     }
