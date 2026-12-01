@@ -180,16 +180,23 @@ The host currently has no module endpoints wired in.
 - [x] `Reservation.CancelReservation()` allowed only from `Confirmed`
 - [x] Domain exceptions: abstract `DomainException` in `Shared`, sealed specific exceptions in `Reservations.Domain/Exceptions`
 - [x] Unit tests for the domain
-- [ ] `Reservations` Application layer: commands, queries, event handlers
-- [ ] `Reservations` Infrastructure: EF Core, repositories, optimistic concurrency on aggregates
-- [ ] Message broker and integration events between modules
-- [ ] Background job expiring overdue reservations
+- [x] `Reservations` Application layer: commands and domain event handlers
+- [x] `Reservations` Infrastructure: EF Core, repositories, unit of work, optimistic concurrency on aggregates
+- [x] Outbox and inbox inside a module
+- [x] Background job expiring overdue reservations
+- [x] Seat release compensation when `Reservation.Create` fails
+- [x] `Reservations` Api: reserve a seat, cancel a reservation
+- [ ] `Reservations` Application layer: queries
+- [ ] Integration events between modules
 - [ ] `Payments` module
+- [ ] `PaymentCompleted` integration event handler in `Reservations`
 - [ ] `Ticketing` module
+- [ ] Authentication: `UserId` taken from token claims instead of the request body
 
 ### Open questions
 
 - What happens when a payment completes after the reservation has already expired.
+- Whether `ConfirmReservation` takes `now` and rejects calls after `ExpirationDate`.
 - How `Payment` allows another attempt after `PaymentDeclined`: a new `Payment` or the same aggregate returning to a waiting state.
+- Where integration event contracts live (modules do not reference each other) and how one module's outbox reaches another module's handlers.
 - Annulling a ticket after the reservation is cancelled (out of scope for now).
-- What releases a seat when `Screening.ReserveSeat` succeeded but `Reservation.Create` later fails for another reason, so that a seat is never reserved without a matching reservation.
