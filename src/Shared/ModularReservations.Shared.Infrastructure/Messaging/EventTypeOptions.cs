@@ -1,33 +1,47 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using ModularReservations.Shared.Infrastructure.Exceptions;
 using ModularReservations.Shared.Interfaces.Event;
 
 namespace ModularReservations.Shared.Infrastructure.Messaging;
 
 public class EventTypeOptions
 {
-    private Dictionary<string, Type> Types { get; } = new();
+    private Dictionary<string, List<Type>> Types { get; } = new();
     private Dictionary<Type, string> Keys { get; } = new();
 
     public EventTypeOptions Register<TEvent>(string valueKey) where TEvent : IEvent
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(valueKey);
-
-        if (Types.ContainsKey(valueKey))
-        {
-            throw new ArgumentException($"Event type with key '{valueKey}' already exists.");
-        }
         if (Keys.ContainsKey(typeof(TEvent)))
         {
             throw new ArgumentException($"Event type {typeof(TEvent).Name} is already registered.");
         }
-        Types.Add(valueKey, typeof(TEvent));
+        if (!Types.TryGetValue(valueKey, out var types))
+        {
+            var newListTypes = new List<Type> { typeof(TEvent) };
+            Types.Add(valueKey, newListTypes);
+        }
+        else
+        {
+            types.Add(typeof(TEvent));
+        }
+
         Keys.Add(typeof(TEvent), valueKey);
         return this;
     }
 
-    public bool TryGetType(string key, [MaybeNullWhen(false)]out Type type)
+    public IReadOnlyList<Type> GetTypes(string key)
     {
-        return Types.TryGetValue(key, out type);
+        Types.TryGetValue(key, out var listTypes);
+        if (listTypes != null)
+        {
+            return new ReadOnlyCollection<Type>(listTypes);
+        }
+        else
+        {
+            throw new EventTypeNotFoundException(key);
+        }
     }
 
     public bool TryGetKey(Type type, [MaybeNullWhen(false)]out string key)
