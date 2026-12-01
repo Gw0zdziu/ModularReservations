@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,7 +56,7 @@ public abstract class OutboxProcessor<TDbContext> : BackgroundService where TDbC
                                 var @event = (IEvent)JsonSerializer.Deserialize(outboxMessage.Content, type)!;
                                 await dispatcher.PublishAsync(@event, outboxMessage.Id, stoppingToken);
                             }
-                            catch (Exception ex) when (ex is (AppException or DomainException) and not ConcurrencyConflictException)
+                            catch (Exception ex) when (ex is (AppException or DomainException or JsonException) and not ConcurrencyConflictException)
                             {
                                 exceptions.Add((type.Assembly.GetName().Name!, ex));
                             }
@@ -88,38 +87,10 @@ public abstract class OutboxProcessor<TDbContext> : BackgroundService where TDbC
                         outboxMessage.ErrorDate = now;
                         await dbContext.SaveChangesAsync(stoppingToken);
                     }
-                    catch (Exception ex) when (ex is JsonException)
-                    {
-                        _logger.LogError(ex, "Deserialization failed: {Message}", ex.Message);
-                        var now = _timeProvider.GetUtcNow().UtcDateTime;
-                        outboxMessage.ErrorMessage = ex.Message;
-                        outboxMessage.ErrorDate = now;
-                        await dbContext.SaveChangesAsync(stoppingToken);
-                    }
-                    catch (Exception ex) when (ex is ConcurrencyConflictException)
+                    catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
                     {
                         outboxMessage.Attempts += 1;
-                        _logger.LogError(ex, "Concurrency conflict while processing outbox message {OutboxMessageId}, attempt {Attempt}", outboxMessage.Id, outboxMessage.Attempts);
-                        if (outboxMessage.Attempts >= outboxMessage.LimitAttempts)
-                        {
-                            var now = _timeProvider.GetUtcNow().UtcDateTime;
-                            outboxMessage.ErrorMessage = ex.Message;
-                            outboxMessage.ErrorDate = now;
-                        }
-                        await dbContext.SaveChangesAsync(stoppingToken);
-                    }
-                    catch (Exception ex) when (ex is AppException or DomainException)
-                    {
-                        _logger.LogWarning(ex, "Problem with message {OutboxMessageId}", outboxMessage.Id);
-                        var now = _timeProvider.GetUtcNow().UtcDateTime;
-                        outboxMessage.ErrorMessage = ex.Message;
-                        outboxMessage.ErrorDate = now;
-                        await dbContext.SaveChangesAsync(stoppingToken);
-                    }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
-                    {
-                        _logger.LogWarning(ex, "Problem with message {OutboxMessageId}", outboxMessage.Id);
-                        outboxMessage.Attempts += 1;
+                        _logger.LogWarning(ex, "Problem with outbox message {OutboxMessageId}, attempt {Attempt}", outboxMessage.Id, outboxMessage.Attempts);
                         if (outboxMessage.Attempts >= outboxMessage.LimitAttempts)
                         {
                             var now = _timeProvider.GetUtcNow().UtcDateTime;
