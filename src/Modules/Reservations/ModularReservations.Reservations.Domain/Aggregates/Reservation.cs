@@ -93,7 +93,7 @@ public class Reservation : AggregateRoot
             throw new InvalidReservationStatusException(Id, Status, ReservationStatus.Pending);
         }
         Status = ReservationStatus.Confirmed;
-        AddEvent(new ReservationConfirmedEvent(ScreeningId, SeatId, Id));
+        AddEvent(new ReservationConfirmedEvent(ScreeningId, SeatId, Id, UserId));
     }
 
     public  void CancelReservation(Guid userId, DateTime screeningDate, DateTime now)
