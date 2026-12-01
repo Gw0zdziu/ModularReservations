@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,22 +48,44 @@ public abstract class OutboxProcessor<TDbContext> : BackgroundService where TDbC
                     {
                         await using var internalScope = _serviceScopeFactory.CreateAsyncScope();
                         var dispatcher = internalScope.ServiceProvider.GetRequiredService<IDispatcher>();
-                        _eventTypeOptions.Value.TryGetType(outboxMessage.Type, out var type);
-                        if (type == null)
+                        var types = _eventTypeOptions.Value.GetTypes(outboxMessage.Type);
+                        var exceptions = new List<(string Module, Exception Exception)>();
+                        foreach (var type in types)
                         {
-                            _logger.LogError("Event type not found for outbox message with ID: {OutboxMessageId}",
-                                outboxMessage.Id);
-                            var nowError = _timeProvider.GetUtcNow().UtcDateTime;
-                            outboxMessage.ErrorMessage = $"Event type not found for outbox message with ID: {outboxMessage.Id}";
-                            outboxMessage.ErrorDate = nowError;
-                            await dbContext.SaveChangesAsync(stoppingToken);
-                            continue;
+                            try
+                            {
+                                var @event = (IEvent)JsonSerializer.Deserialize(outboxMessage.Content, type)!;
+                                await dispatcher.PublishAsync(@event, outboxMessage.Id, stoppingToken);
+                            }
+                            catch (Exception ex) when (ex is (AppException or DomainException) and not ConcurrencyConflictException)
+                            {
+                                exceptions.Add((type.Assembly.GetName().Name!, ex));
+                            }
                         }
-
-                        var @event = (IEvent)JsonSerializer.Deserialize(outboxMessage.Content, type)!;
-                        await dispatcher.PublishAsync(@event, outboxMessage.Id, stoppingToken);
                         var now = _timeProvider.GetUtcNow().UtcDateTime;
-                        outboxMessage.ProcessedOn = now;
+                        if (exceptions.Count != 0)
+                        {
+                            var errorMessages = new List<string>();
+                            foreach (var (module, exception) in exceptions)
+                            {
+                                _logger.LogError(exception, "Handler failed in {Module} for outbox message {OutboxMessageId}: {Message}", module, outboxMessage.Id, exception.Message);
+                                errorMessages.Add($"{module}: {exception.Message}");
+                            }
+                            outboxMessage.ErrorMessage = string.Join(";", errorMessages);
+                            outboxMessage.ErrorDate = now;
+                        }
+                        else
+                        {
+                            outboxMessage.ProcessedOn = now;
+                        }
+                        await dbContext.SaveChangesAsync(stoppingToken);
+                    }
+                    catch (EventTypeNotFoundException ex)
+                    {
+                        _logger.LogError(ex, "Not found Type for message: {OutboxMessageId}: {Message}", outboxMessage.Id, ex.Message);
+                        var now = _timeProvider.GetUtcNow().UtcDateTime;
+                        outboxMessage.ErrorMessage = ex.Message;
+                        outboxMessage.ErrorDate = now;
                         await dbContext.SaveChangesAsync(stoppingToken);
                     }
                     catch (Exception ex) when (ex is JsonException)
