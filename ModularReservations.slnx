@@ -5,10 +5,7 @@
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Payments/">
-    <Project Path="src/Modules/Payments/ModularReservations.Payments.Api/ModularReservations.Payments.Api.csproj" />
-    <Project Path="src/Modules/Payments/ModularReservations.Payments.Application/ModularReservations.Payments.Application.csproj" />
     <Project Path="src/Modules/Payments/ModularReservations.Payments.Domain/ModularReservations.Payments.Domain.csproj" />
-    <Project Path="src/Modules/Payments/ModularReservations.Payments.Infrastructure/ModularReservations.Payments.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Reservations/">
     <Project Path="src/Modules/Reservations/ModularReservations.Reservations.Api/ModularReservations.Reservations.Api.csproj" />
