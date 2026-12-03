@@ -4,7 +4,7 @@ A learning project for **Domain-Driven Design**, **CQRS** and **message-based co
 
 The domain was discovered with Event Storming. Board in Miro: [Board](https://miro.com/app/board/uXjVEQmpYLs=/?share_link_id=179729760873)
 
-> **Status:** work in progress. The `Domain` layer of the `Reservations` module is implemented. Application, Infrastructure, API and the `Payments` / `Ticketing` modules are not implemented yet.
+> **Status:** work in progress. The `Reservations` module (Domain, Application commands, Infrastructure, Api) is implemented. Queries and the `Payments` / `Ticketing` modules are not implemented yet.
 
 ## Scope
 
@@ -20,7 +20,7 @@ The system covers the path from choosing a seat to a paid reservation and an iss
 
 | Module | Aggregates | Status |
 |---|---|---|
-| `Reservations` | `Screening` (with `Seat` entity), `Reservation` | Domain implemented |
+| `Reservations` | `Screening` (with `Seat` entity), `Reservation` | Implemented (without queries) |
 | `Payments` | `Payment` | Planned |
 | `Ticketing` | `Ticket` | Planned |
 
@@ -170,7 +170,7 @@ dotnet build ModularReservations.slnx
 dotnet run --project src/Bootstrapper/ModularReservations.Bootstrapper
 ```
 
-The host currently has no module endpoints wired in.
+The host exposes the `Reservations` endpoints (`POST api/reservations`, `PUT api/reservations/cancel`). It needs SQL Server and the connection string `ConnectionStrings:Reservations` in the Bootstrapper's user secrets.
 
 ## Roadmap
 
@@ -187,9 +187,9 @@ The host currently has no module endpoints wired in.
 - [x] Seat release compensation when `Reservation.Create` fails
 - [x] `Reservations` Api: reserve a seat, cancel a reservation
 - [ ] `Reservations` Application layer: queries
-- [ ] Integration events between modules
+- [x] Integration event delivery between modules (one key mapped to the receiving types, delivered by the sending module's outbox)
 - [ ] `Payments` module
-- [ ] `PaymentCompleted` integration event handler in `Reservations`
+- [x] `PaymentCompleted` integration event handler in `Reservations`
 - [ ] `Ticketing` module
 - [ ] Authentication: `UserId` taken from token claims instead of the request body
 
@@ -198,5 +198,4 @@ The host currently has no module endpoints wired in.
 - What happens when a payment completes after the reservation has already expired.
 - Whether `ConfirmReservation` takes `now` and rejects calls after `ExpirationDate`.
 - How `Payment` allows another attempt after `PaymentDeclined`: a new `Payment` or the same aggregate returning to a waiting state.
-- Where integration event contracts live (modules do not reference each other) and how one module's outbox reaches another module's handlers.
 - Annulling a ticket after the reservation is cancelled (out of scope for now).
