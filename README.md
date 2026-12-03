@@ -197,5 +197,4 @@ The host exposes the `Reservations` endpoints (`POST api/reservations`, `PUT api
 
 - What happens when a payment completes after the reservation has already expired.
 - Whether `ConfirmReservation` takes `now` and rejects calls after `ExpirationDate`.
-- How `Payment` allows another attempt after `PaymentDeclined`: a new `Payment` or the same aggregate returning to a waiting state.
 - Annulling a ticket after the reservation is cancelled (out of scope for now).
