@@ -46,7 +46,7 @@ dotnet test ModularReservations.slnx
 - The domain never reads the clock. Current time is passed in as `now`. All dates are `DateTime` with `Kind = Utc` (use `TimeProvider.GetUtcNow().UtcDateTime` in Application).
 - Domain events are added with `AddEvent` after a successful state change, carry data taken from the aggregate's own state, and are saved to the outbox by `UnitOfWork.CommitAsync` in the same transaction as the aggregate; `OutboxProcessor` publishes them. Application code does not publish events itself.
 - Every successful path of an event handler (including early `return`s) ends with `CommitAsync`, since that is what saves the inbox entry; otherwise the message is processed again.
-- Errors are exceptions deriving from the abstract `DomainException` (in `Shared`). Each concrete exception is `sealed`, lives in `<Module>.Domain/Exceptions` (subfolders per aggregate; exceptions used by both aggregates stay in the root), exposes its data as properties and builds its own message. Do not throw `ArgumentException` or `InvalidOperationException` from the domain.
+- Errors are exceptions deriving from the abstract `DomainException` (in `Shared`). Each concrete exception is `sealed`, lives in `<Module>.Domain/Exceptions` (subfolders per aggregate; exceptions used by both aggregates stay in the root), builds its own message from its data and exposes that data as properties only where something reads them (tests, logging, API error mapping). Do not throw `ArgumentException` or `InvalidOperationException` from the domain.
 - Repository interfaces live in `Domain`; implementations in `Infrastructure`.
 - `ReservationStatus` starts at 1; default (0) is never valid.
 
@@ -59,12 +59,12 @@ dotnet test ModularReservations.slnx
 - Optimistic concurrency uses the field each state change goes through as the token: `Reservation.Status` and `Seat.IsReserved` (`IsConcurrencyToken()`), no `rowversion`. This covers the race between the expiring job and a payment confirming the same reservation.
 - When `Reservation.Create` fails in `SeatReservedEventHandler`, the handler releases the seat (compensation, logged as warning) and does not rethrow. If the screening is not found, it logs an error and commits without rethrowing, since a retry cannot help.
 - Integration events between modules: each module keeps its own integration event classes (separate from domain events); the contract is the key and the JSON shape, never a shared type. The receiving module registers its own class under the sending module's key; the sending module's `OutboxProcessor` delivers it.
+- Payment retry: the same `Payment` aggregate is retried. Only `Declined` allows another attempt, with a different payment method chosen by the user.
 - Out of scope: catalog and screening scheduling, user registration, notifications, ticket scanning, ticket annulment after a cancelled reservation.
 
 ## Open items
 
 - A payment that arrives after the reservation expired (`ConfirmReservation` throws, no path on the board).
-- Not decided yet: how `Payment` allows another attempt after `PaymentDeclined`.
 - Not decided yet: the role of `ReservationConfirmedIntegrationEvent` and `IntegrationEvents.ReservationCancelled.ReservationCancelledEvent` in Reservations. The outbox stores domain events, so the JSON shape receivers see is that of `ReservationConfirmedEvent`/`ReservationCancelledEvent`, and these classes are not used yet.
 - `Dispatcher.PublishAsync` awaits the handlers of one type sequentially, so an exception in one handler still blocks the remaining handlers of the same type.
 - Not decided yet: whether `ConfirmReservation` takes `now` and rejects calls after `ExpirationDate`.
