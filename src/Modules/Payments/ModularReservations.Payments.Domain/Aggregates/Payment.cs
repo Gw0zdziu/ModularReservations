@@ -105,6 +105,15 @@ public class Payment : AggregateRoot
         }
         Status = PaymentStatus.Declined;
     }
+
+    public void RefundPayment()
+    {
+        if (Status != PaymentStatus.Completed)
+        {
+            throw new InvalidPaymentStatusException(Id, Status, PaymentStatus.Completed);
+        }
+        Status = PaymentStatus.Refunded;
+    }
 }
 
 
