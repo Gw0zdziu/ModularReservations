@@ -3,6 +3,7 @@ using ModularReservations.Payments.Domain.Events.Payments;
 using ModularReservations.Payments.Domain.Exceptions;
 using ModularReservations.Payments.Domain.Statuses;
 using ModularReservations.Shared.Aggregates;
+using ModularReservations.Shared.Exceptions;
 
 namespace ModularReservations.Payments.Domain.Aggregates;
 
@@ -47,7 +48,7 @@ public class Payment : AggregateRoot
         }
         if (createdDate == default)
         {
-            throw new CreatedDateRequiredException();
+            throw new PaymentDateRequiredException();
         }
         if (createdDate.Kind != DateTimeKind.Utc)
         {
@@ -72,4 +73,38 @@ public class Payment : AggregateRoot
         payment.AddEvent(new PaymentInitiatedEvent(payment.Id,paymentMethod, amount, createdDate, reservationId, currency, userId));
         return payment;
     }
+
+    public void CompletePayment(DateTime now)
+    {
+        if (Status != PaymentStatus.Initiated)
+        {
+            throw new InvalidPaymentStatusException( Id,  Status, PaymentStatus.Initiated);
+        }
+        if (now == default)
+        {
+            throw new PaymentDateRequiredException();
+        }
+        if (now.Kind != DateTimeKind.Utc)
+        {
+            throw new PaymentDateNotUtcException(now.Kind);
+        }
+        if (now <= CreatedDate)
+        {
+            throw new PaymentDateBeforeCreatedDateException(now, CreatedDate);
+        }
+        PaymentDate = now;
+        Status = PaymentStatus.Completed;
+        AddEvent(new PaymentCompletedEvent(ReservationId));
+    }
+
+    public void DeclinePayment()
+    {
+        if (Status != PaymentStatus.Initiated)
+        {
+            throw new InvalidPaymentStatusException(Id, Status, PaymentStatus.Initiated);
+        }
+        Status = PaymentStatus.Declined;
+    }
 }
+
+
