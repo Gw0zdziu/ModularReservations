@@ -48,7 +48,7 @@ public class Payment : AggregateRoot
         }
         if (createdDate == default)
         {
-            throw new PaymentDateRequiredException();
+            throw new CreatedDateRequiredException();
         }
         if (createdDate.Kind != DateTimeKind.Utc)
         {
