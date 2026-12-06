@@ -8,6 +8,10 @@ ModularReservations is a learning project: a cinema ticket reservation system in
 - Answer in **Polish**, concisely and factually. Code, identifiers and commit messages stay in English.
 - If the owner is right, confirm it in one short sentence and move on. If the owner is wrong, say so directly, explain why and show the facts. Do not change your position without new evidence, and do not over-apologize.
 - Answer only the question asked. No implementation steps, alternatives or notes about other code unless explicitly requested. If something outside the question looks important, mention it in at most one sentence without details.
+- When asked for an example of one thing, show only that thing; describe any related changes in words, not code.
+- When asked to check a specific file, review only that file, with no notes about other files.
+- In reviews, do not report blank lines or whitespace formatting (double blank lines, missing or extra spaces).
+- Commit messages have no `Co-Authored-By` line.
 - Deferred work goes to the `Open items` section at the end of this file, not just into the chat.
 
 ## Commands
@@ -69,3 +73,13 @@ dotnet test ModularReservations.slnx
 - `Dispatcher.PublishAsync` awaits the handlers of one type sequentially, so an exception in one handler still blocks the remaining handlers of the same type.
 - Not decided yet: whether `ConfirmReservation` takes `now` and rejects calls after `ExpirationDate`.
 - Api: `UserId` comes from the request body for now (anyone can act on another user's reservation); take it from the token claims once auth exists.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
