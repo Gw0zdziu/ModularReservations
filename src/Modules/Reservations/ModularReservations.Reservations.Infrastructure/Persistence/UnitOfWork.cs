@@ -1,12 +1,12 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using ModularReservations.Reservations.Application.Interfaces;
 using ModularReservations.Reservations.Infrastructure.DbContextReservations;
 using ModularReservations.Shared.Aggregates;
 using ModularReservations.Shared.Infrastructure.Exceptions;
 using ModularReservations.Shared.Infrastructure.Messaging;
 using ModularReservations.Shared.Infrastructure.Messaging.Outbox;
+using ModularReservations.Shared.UnitOfWorks;
 
 namespace ModularReservations.Reservations.Infrastructure.Persistence;
 
