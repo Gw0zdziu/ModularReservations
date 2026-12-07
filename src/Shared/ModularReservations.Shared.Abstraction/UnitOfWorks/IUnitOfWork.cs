@@ -1,4 +1,4 @@
-namespace ModularReservations.Reservations.Application.Interfaces;
+namespace ModularReservations.Shared.UnitOfWorks;
 
 public interface IUnitOfWork
 {
