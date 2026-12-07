@@ -1,7 +1,7 @@
 using ModularReservations.Reservations.Application.Exceptions;
-using ModularReservations.Reservations.Application.Interfaces;
 using ModularReservations.Reservations.Domain.Interfaces.Repositories;
 using ModularReservations.Shared.Interfaces.Command;
+using ModularReservations.Shared.UnitOfWorks;
 
 namespace ModularReservations.Reservations.Application.Commands.ReserveSeat;
 

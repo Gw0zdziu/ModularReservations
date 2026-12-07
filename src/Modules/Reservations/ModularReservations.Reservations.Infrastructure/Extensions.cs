@@ -9,7 +9,6 @@ using ModularReservations.Reservations.Application.EventHandlers.ReservationCanc
 using ModularReservations.Reservations.Application.EventHandlers.ReservationExpired;
 using ModularReservations.Reservations.Application.EventHandlers.SeatReserved;
 using ModularReservations.Reservations.Application.IntegrationEvents.PaymentCompleted;
-using ModularReservations.Reservations.Application.Interfaces;
 using ModularReservations.Reservations.Domain.Events.Reservations;
 using ModularReservations.Reservations.Domain.Events.Screenings;
 using ModularReservations.Reservations.Domain.Interfaces.Repositories;
@@ -21,6 +20,7 @@ using ModularReservations.Shared.Infrastructure.Events;
 using ModularReservations.Shared.Infrastructure.Messaging;
 using ModularReservations.Shared.Interfaces.Command;
 using ModularReservations.Shared.Interfaces.Event;
+using ModularReservations.Shared.UnitOfWorks;
 
 namespace ModularReservations.Reservations.Infrastructure;
 

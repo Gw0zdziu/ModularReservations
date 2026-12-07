@@ -1,8 +1,8 @@
 using ModularReservations.Reservations.Application.Exceptions;
-using ModularReservations.Reservations.Application.Interfaces;
 using ModularReservations.Reservations.Domain.Events.Reservations;
 using ModularReservations.Reservations.Domain.Interfaces.Repositories;
 using ModularReservations.Shared.Interfaces.Event;
+using ModularReservations.Shared.UnitOfWorks;
 
 namespace ModularReservations.Reservations.Application.EventHandlers.ReservationExpired;
 

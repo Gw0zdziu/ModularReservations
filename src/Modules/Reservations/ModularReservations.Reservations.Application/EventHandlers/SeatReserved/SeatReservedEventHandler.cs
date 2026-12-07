@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging;
-using ModularReservations.Reservations.Application.Interfaces;
 using ModularReservations.Reservations.Domain.Aggregates;
 using ModularReservations.Reservations.Domain.Events.Screenings;
 using ModularReservations.Reservations.Domain.Interfaces.Repositories;
 using ModularReservations.Shared.Exceptions;
 using ModularReservations.Shared.Interfaces.Event;
+using ModularReservations.Shared.UnitOfWorks;
 
 namespace ModularReservations.Reservations.Application.EventHandlers.SeatReserved;
 
