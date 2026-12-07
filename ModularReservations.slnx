@@ -5,7 +5,6 @@
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Payments/">
-    <Project Path="src/Modules/Payments/ModularReservations.Payments.Application/ModularReservations.Payments.Application.csproj" />
     <Project Path="src/Modules/Payments/ModularReservations.Payments.Domain/ModularReservations.Payments.Domain.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Reservations/">
