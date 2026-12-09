@@ -42,7 +42,7 @@ public class Payment : AggregateRoot
         {
             throw new CurrencyRequiredException();
         }
-        if (!Regex.IsMatch(currency, @"^[A-Z]{3,}$"))
+        if (!Regex.IsMatch(currency, @"^[A-Z]{3}$"))
         {
             throw new InvalidCurrencyFormatException(currency);
         }
