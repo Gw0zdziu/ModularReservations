@@ -8,6 +8,7 @@
   </PropertyGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\..\Modules\Payments\ModularReservations.Payments.Infrastructure\ModularReservations.Payments.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Modules\Reservations\ModularReservations.Reservations.Api\ModularReservations.Reservations.Api.csproj" />
       <ProjectReference Include="..\..\Modules\Reservations\ModularReservations.Reservations.Infrastructure\ModularReservations.Reservations.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Shared\ModularReservations.Shared.Infrastructure\ModularReservations.Shared.Infrastructure.csproj" />
