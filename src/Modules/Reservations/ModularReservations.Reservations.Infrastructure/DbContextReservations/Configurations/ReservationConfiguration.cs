@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModularReservations.Reservations.Domain.Aggregates;
-using ModularReservations.Reservations.Infrastructure.DbContextReservations.Converts;
+using ModularReservations.Shared.Infrastructure.Converts;
 
 namespace ModularReservations.Reservations.Infrastructure.DbContextReservations.Configurations;
 
