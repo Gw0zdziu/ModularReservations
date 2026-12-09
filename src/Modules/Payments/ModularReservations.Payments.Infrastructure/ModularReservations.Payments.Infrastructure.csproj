@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>ModularReservations.Payments.Infrastructure</RootNamespace>
+    </PropertyGroup>
+    
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+    </ItemGroup>
+    
+    <ItemGroup>
+      <ProjectReference Include="..\..\..\Shared\ModularReservations.Shared.Infrastructure\ModularReservations.Shared.Infrastructure.csproj" />
+      <ProjectReference Include="..\ModularReservations.Payments.Domain\ModularReservations.Payments.Domain.csproj" />
+    </ItemGroup>
+
+</Project>
