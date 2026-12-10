@@ -22,5 +22,6 @@
   <Folder Name="/tests/Modules/" />
   <Folder Name="/tests/Modules/Reservations/">
     <Project Path="tests/Modules/Reservations/ModularReservations.Reservations.Domain.Tests/ModularReservations.Reservations.Domain.Tests.csproj" />
+    <Project Path="tests/Modules/Reservations/ModularReservations.Reservations.Infrastructure.Tests/ModularReservations.Reservations.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
