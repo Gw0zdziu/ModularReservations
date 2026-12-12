@@ -6,9 +6,7 @@ using ModularReservations.Reservations.Domain.Events.Screenings;
 using ModularReservations.Reservations.Domain.ValueObjects;
 using ModularReservations.Reservations.Infrastructure.DbContextReservations;
 using ModularReservations.Reservations.Infrastructure.Persistence;
-using ModularReservations.Shared.Aggregates;
 using ModularReservations.Shared.Infrastructure.Messaging;
-using ModularReservations.Shared.Infrastructure.Messaging.Outbox;
 
 namespace ModularReservations.Reservations.Infrastructure.Tests.UnitOfWorks;
 
