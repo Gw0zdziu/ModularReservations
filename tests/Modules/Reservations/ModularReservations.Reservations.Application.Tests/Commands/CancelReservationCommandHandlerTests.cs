@@ -9,10 +9,10 @@ using Moq;
 
 namespace ModularReservations.Reservations.Application.Tests.Commands;
 
-public class CancelReservationHandlerTests
+public class CancelReservationCommandHandlerTests
 {
     private readonly FakeTimeProvider _fakeTimeProvider;
-    public CancelReservationHandlerTests()
+    public CancelReservationCommandHandlerTests()
     {
         _fakeTimeProvider = new FakeTimeProvider();
     }
