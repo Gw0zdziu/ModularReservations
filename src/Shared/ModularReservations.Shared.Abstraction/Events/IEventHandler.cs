@@ -1,4 +1,6 @@
-namespace ModularReservations.Shared.Interfaces.Event;
+using ModularReservations.Shared.Interfaces.Event;
+
+namespace ModularReservations.Shared.Events;
 
 public interface IEventHandler<in TEvent> where TEvent : IEvent
 {
