@@ -16,6 +16,7 @@ using ModularReservations.Reservations.Infrastructure.DbContextReservations;
 using ModularReservations.Reservations.Infrastructure.Jobs;
 using ModularReservations.Reservations.Infrastructure.Persistence;
 using ModularReservations.Reservations.Infrastructure.Repositories;
+using ModularReservations.Shared.Events;
 using ModularReservations.Shared.Infrastructure.Events;
 using ModularReservations.Shared.Infrastructure.Messaging;
 using ModularReservations.Shared.Interfaces.Command;
