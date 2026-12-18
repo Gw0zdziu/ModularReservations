@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ModularReservations.Shared.Events;
 using ModularReservations.Shared.Infrastructure.Messaging.Inbox;
 using ModularReservations.Shared.Interfaces.Event;
 
