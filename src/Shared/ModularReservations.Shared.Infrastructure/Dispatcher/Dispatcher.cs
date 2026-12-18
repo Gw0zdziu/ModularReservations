@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using ModularReservations.Shared.Events;
 using ModularReservations.Shared.Interfaces.Command;
 using ModularReservations.Shared.Interfaces.Dispatcher;
 using ModularReservations.Shared.Interfaces.Event;
