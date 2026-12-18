@@ -1,5 +1,6 @@
 using ModularReservations.Reservations.Application.Exceptions;
 using ModularReservations.Reservations.Domain.Interfaces.Repositories;
+using ModularReservations.Shared.Events;
 using ModularReservations.Shared.Interfaces.Event;
 using ModularReservations.Shared.UnitOfWorks;
 
