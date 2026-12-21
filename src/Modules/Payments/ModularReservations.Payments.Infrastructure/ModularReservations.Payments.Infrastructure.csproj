@@ -13,6 +13,7 @@
     
     <ItemGroup>
       <ProjectReference Include="..\..\..\Shared\ModularReservations.Shared.Infrastructure\ModularReservations.Shared.Infrastructure.csproj" />
+      <ProjectReference Include="..\ModularReservations.Payments.Application\ModularReservations.Payments.Application.csproj" />
       <ProjectReference Include="..\ModularReservations.Payments.Domain\ModularReservations.Payments.Domain.csproj" />
     </ItemGroup>
 
