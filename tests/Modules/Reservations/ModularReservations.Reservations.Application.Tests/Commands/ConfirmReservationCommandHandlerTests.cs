@@ -15,7 +15,7 @@ public class ConfirmReservationCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_ValidDate_CallCommitAsync()
+    public async Task HandleAsync_NotFoundReservation_ThrowsReservationNotFoundException()
     {
         var mockReservationRepository = new Mock<IReservationRepository>();
         var mockUnitOfWork = new Mock<IUnitOfWork>();
@@ -29,7 +29,7 @@ public class ConfirmReservationCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_NotFoundReservation_ThrowsReservationNotFoundException()
+    public async Task HandleAsync_PendingReservation_UpdatesAndCallsCommitAsync()
     {
         var mockReservationRepository = new Mock<IReservationRepository>();
         var mockUnitOfWork = new Mock<IUnitOfWork>();
