@@ -2,9 +2,6 @@
   "env": {
     "GRAPHIFY_OUT": "E:/Projects/C#/ModularReservations/graphify-out"
   },
-  "enabledPlugins": {
-    "ponytail@ponytail": true
-  },
   "hooks": {
     "PreToolUse": [
       {
@@ -17,5 +14,9 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "dotnet-test@dotnet-agent-skills": true
   }
 }
