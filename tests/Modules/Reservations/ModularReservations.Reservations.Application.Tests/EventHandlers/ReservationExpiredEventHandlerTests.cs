@@ -1,4 +1,3 @@
-using ModularReservations.Reservations.Application.EventHandlers.ReservationCancelled;
 using ModularReservations.Reservations.Application.EventHandlers.ReservationExpired;
 using ModularReservations.Reservations.Application.Exceptions;
 using ModularReservations.Reservations.Domain.Aggregates;
@@ -12,59 +11,56 @@ namespace ModularReservations.Reservations.Application.Tests.EventHandlers;
 
 public class ReservationExpiredEventHandlerTests
 {
-    [Fact]
-    public async Task HandleAsync_ScreeningIsNull_ThrowsScreeningNotFoundException()
+    private static readonly Guid ReservationId = Guid.NewGuid();
+    private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly Guid MovieId = Guid.NewGuid();
+    private static readonly Guid MessageId = Guid.NewGuid();
+    private static readonly DateTime Now = new(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime ReservationDate = new(2026, 1, 10, 11, 55, 0, DateTimeKind.Utc);
+    private static readonly DateTime ScreeningDate = new(2026, 1, 10, 18, 0, 0, DateTimeKind.Utc);
+
+    private readonly Mock<IScreeningRepository> _screeningRepository = new();
+    private readonly Mock<IUnitOfWork> _unitOfWork = new();
+
+    private ReservationExpiredEventHandler NewHandler() =>
+        new(_screeningRepository.Object, _unitOfWork.Object);
+
+    private static ReservationExpiredEvent NewEvent(Guid screeningId, Guid seatId) =>
+        new(screeningId, seatId, ReservationId);
+
+    private static Screening NewScreeningWithReservedSeat()
     {
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var reservationId = Guid.NewGuid();
-        var messageId = Guid.NewGuid();
-        var reservationCanceledEvent = new ReservationExpiredEvent(screeningId, seatId, reservationId);
-        var mockScreeningRepository = new Mock<IScreeningRepository>();
-        var mockUnitOfWork = new Mock<IUnitOfWork>();
-
-        mockScreeningRepository.Setup(x => x.GetByIdAsync(screeningId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Screening?)null);
-
-        var reservationExpiredEventHandler =
-            new ReservationExpiredEventHandler(mockScreeningRepository.Object, mockUnitOfWork.Object);
-        var result = async () => await reservationExpiredEventHandler
-            .HandleAsync(reservationCanceledEvent, messageId, CancellationToken.None);
-        await Assert.ThrowsAsync<ScreeningNotFoundException>(result);
-        mockUnitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        var screening = Screening.Create(ScreeningDate, Now, MovieId, new List<SeatPosition> { new(1, 1) });
+        screening.ReserveSeat(screening.Seats.First().Id, UserId, ReservationDate, ReservationId);
+        return screening;
     }
 
     [Fact]
-    public async Task HandleAsync_ScreeningIdExist_CommitChanges()
+    public async Task HandleAsync_ScreeningNotFound_ThrowsScreeningNotFoundException()
     {
-        var mockScreeningRepository = new Mock<IScreeningRepository>();
-        var mockUnitOfWork = new Mock<IUnitOfWork>();
-        var reservationId = Guid.NewGuid();
-        var messageId = Guid.NewGuid();
-        var now = DateTime.UtcNow;
-        var screeningDate = now.AddHours(1);
-        var movieId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var seatPositions = new List<SeatPosition>()
-        {
-            new(1, 1),
-            new(1, 2),
-            new(2, 1),
-            new(2, 2)
-        }.AsReadOnly();
-        var screening = Screening.Create(screeningDate, now, movieId, seatPositions);
-        var seat = screening.Seats.First(x => x.Position is { NumberInRow: 1, RowNumber: 1 });
-        screening.ReserveSeat(seat.Id, userId, screeningDate.AddHours(-1), reservationId);
-        var reservationCanceledEvent = new ReservationCancelledEvent(screening.Id, seat.Id, reservationId);
-        mockScreeningRepository.Setup(x => x.GetByIdAsync(screening.Id, CancellationToken.None))
+        var screeningId = Guid.NewGuid();
+        _screeningRepository.Setup(x => x.GetByIdAsync(screeningId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Screening?)null);
+
+        var result = () => NewHandler().HandleAsync(NewEvent(screeningId, Guid.NewGuid()), MessageId, CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<ScreeningNotFoundException>(result);
+        Assert.Equal($"Screening {screeningId} not found", exception.Message);
+        _unitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ReservedSeat_ReleasesSeatUpdatesAndCallsCommitAsync()
+    {
+        var screening = NewScreeningWithReservedSeat();
+        var seat = screening.Seats.First();
+        _screeningRepository.Setup(x => x.GetByIdAsync(screening.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(screening);
-        mockUnitOfWork.Setup(x => x.CommitAsync(It.IsAny<CancellationToken>()));
-        var reservationCancelledEventHandler =
-            new ReservationCancelledEventHandler(mockScreeningRepository.Object, mockUnitOfWork.Object);
-        await reservationCancelledEventHandler
-            .HandleAsync(reservationCanceledEvent, messageId, CancellationToken.None);
-        mockUnitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
-        mockScreeningRepository.Verify(x => x.Update(screening), Times.Once);
+
+        await NewHandler().HandleAsync(NewEvent(screening.Id, seat.Id), MessageId, CancellationToken.None);
+
         Assert.False(seat.IsReserved);
+        _screeningRepository.Verify(x => x.Update(screening), Times.Once);
+        _unitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }
