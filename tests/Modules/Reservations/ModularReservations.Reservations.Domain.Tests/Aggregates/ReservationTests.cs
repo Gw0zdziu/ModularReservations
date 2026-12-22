@@ -8,281 +8,211 @@ namespace ModularReservations.Reservations.Domain.Tests.Aggregates;
 
 public class ReservationTests
 {
-    #region Create method
+    private static readonly Guid ReservationId = Guid.NewGuid();
+    private static readonly Guid ScreeningId = Guid.NewGuid();
+    private static readonly Guid SeatId = Guid.NewGuid();
+    private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly DateTime ScreeningDate = new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime ReservationDate = new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Now = new DateTime(2026, 1, 10, 12, 10, 0, DateTimeKind.Utc);
 
-    [Fact]
+
+
+
+    private static Reservation NewReservation(
+        Guid? reservationId = null,
+        Guid? screeningId = null,
+        Guid? seatId = null,
+        Guid? userId = null,
+        DateTime? reservationDate = null,
+        DateTime? now = null) => Reservation.Create(reservationId ?? ReservationId, now ?? Now, screeningId ?? ScreeningId, reservationDate ?? ReservationDate, seatId ?? SeatId, userId ?? UserId);
+
+
+    public class Create
+    {
+        [Fact]
     public void Create_DefaultReservationDate_ThrowsReservationDateRequiredException()
     {
-        var reservationDate = default(DateTime);
-        var now = DateTime.Now;
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = () => Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
+        var result = () => NewReservation(reservationDate: default(DateTime));
         Assert.Throws<ReservationDateRequiredException>(result);
     }
 
-    [Fact]
-    public void Create_OtherKindReservationDate_ThrowsReservationDateNotUtcException()
+    [Theory]
+    [InlineData(DateTimeKind.Local)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public void Create_OtherKindReservationDate_ThrowsReservationDateNotUtcException(DateTimeKind dateTimeKind)
     {
-        var reservationDate = DateTime.Now;
-        var now = DateTime.Now;
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = () => Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
+        var result = () => NewReservation(reservationDate: new DateTime(2026, 1, 10, 12, 0, 0, dateTimeKind));
         Assert.Throws<ReservationDateNotUtcException>(result);
     }
 
     [Fact]
     public void Create_ReservationDateGreaterThanNow_ThrowsReservationDateInFutureException()
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddDays(1);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = () => Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
+
+        var result = () =>
+            NewReservation(reservationDate: new DateTime(2026, 1, 11, 12, 0, 0, DateTimeKind.Utc),
+                now: new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc));
         Assert.Throws<ReservationDateInFutureException>(result);
     }
 
     [Fact]
     public void Create_ReservationDateWith15MinutesLessThanNow_ThrowsReservationAlreadyExpiredException()
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-16);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = () => Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
+        var result = () =>
+            NewReservation(reservationDate: new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc),
+                now: new DateTime(2026, 1, 10, 12, 20, 0, DateTimeKind.Utc));
         Assert.Throws<ReservationAlreadyExpiredException>(result);
     }
 
     [Fact]
     public void Create_ScreeningIdIsEmpty_ThrowsEmptyScreeningIdException()
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningId = Guid.Empty;
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = () => Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
+        var result = () => NewReservation(screeningId: Guid.Empty);
         Assert.Throws<EmptyScreeningIdException>(result);
     }
 
     [Fact]
     public void Create_SeatIdIsEmpty_ThrowsEmptySeatIdException()
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.Empty;
-        var userId = Guid.NewGuid();
-        var result = () => Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
+        var result = () => NewReservation(seatId: Guid.Empty);
         Assert.Throws<EmptySeatIdException>(result);
     }
 
     [Fact]
     public void Create_UserIdIsEmpty_ThrowsEmptyUserIdException()
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.Empty;
-        var result = () => Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
+        var result = () => NewReservation(userId: Guid.Empty);
         Assert.Throws<EmptyUserIdException>(result);
     }
 
     [Fact]
     public void Create_ReservationIdIsEmpty_ThrowsEmptyReservationIdException()
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var reservationId = Guid.Empty;
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = () => Reservation.Create(reservationId, now, screeningId, reservationDate, seatId, userId);
+        var result = () => NewReservation(reservationId: Guid.Empty);
         Assert.Throws<EmptyReservationIdException>(result);
     }
 
     [Fact]
     public void Create_ValidParameters_CreatesReservation()
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var reservationId = Guid.NewGuid();
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(reservationId, now, screeningId, reservationDate, seatId, userId);
-        Assert.Equal(reservationId, result.Id);
-        Assert.Equal(result.ScreeningId, screeningId);
+        var result = NewReservation();
+        Assert.Equal(ReservationId, result.Id);
+        Assert.Equal(result.ScreeningId, ScreeningId);
         Assert.Equal(ReservationStatus.Pending, result.Status);
-        Assert.Equal(reservationDate .AddMinutes(15), result.ExpirationDate);
+        Assert.Equal(ReservationDate.AddMinutes(15), result.ExpirationDate);
+    }
     }
 
-    #endregion
 
-    #region ExpireReservation method
-
-    [Fact]
-    public void ExpireReservation_ReservationStatusOtherThanPending_ThrowsInvalidReservationStatusException()
+    public class ExpireReservation
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        var expireReservationNowDateTime = now.AddHours(1);
-        result.ConfirmReservation();
-        var exception = () => result.ExpireReservation(expireReservationNowDateTime);
-        Assert.Throws<InvalidReservationStatusException>(exception);
+        [Fact]
+        public void ExpireReservation_ReservationStatusIsExpired_ThrowsInvalidReservationStatusException()
+        {
+            var result = NewReservation();
+            result.ExpireReservation(Now.AddHours(1));
+            var exception = () => result.ExpireReservation(Now.AddMinutes(1));
+            Assert.Throws<InvalidReservationStatusException>(exception);
+        }
+
+        [Fact]
+        public void ExpireReservation_ReservationStatusIsConfirmed_ThrowsInvalidReservationStatusException()
+        {
+            var result = NewReservation();
+            result.ConfirmReservation();
+            var exception = () => result.ExpireReservation(Now.AddMinutes(1));
+            Assert.Throws<InvalidReservationStatusException>(exception);
+        }
+
+
+
+        [Fact]
+        public void ExpireReservation_SuccessfullyExpireReservation_ChangeReservationStatusOnExpired()
+        {
+            var result = NewReservation();
+            result.ExpireReservation(Now.AddHours(1));
+            Assert.Equal(ReservationStatus.Expired, result.Status);
+        }
     }
 
-    [Fact]
-    public void ExpireReservation_SuccessfullyExpireReservation_ChangeReservationStatusOnExpired()
+
+    public class ConfirmReservation
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        var expireReservationNowDateTime = now.AddHours(1);
-        result.ExpireReservation(expireReservationNowDateTime);
-        Assert.Equal(ReservationStatus.Expired, result.Status);
+
+        [Fact]
+        public void ConfirmReservation_ReservationStatusOtherThanPending_ThrowsInvalidReservationStatusException()
+        {
+            var result = NewReservation();
+            result.ExpireReservation(Now.AddHours(1));
+            var exception = result.ConfirmReservation;
+            Assert.Throws<InvalidReservationStatusException>(exception);
+        }
+
+        [Fact]
+        public void ConfirmReservation_SuccessfullyConfirmReservation_ChangeReservationStatusOnConfirmed()
+        {
+            var result = NewReservation();
+            result.ConfirmReservation();
+            Assert.Equal(ReservationStatus.Confirmed, result.Status);
+        }
+
     }
 
-    #endregion
-
-    #region ConfirmReservation
-
-    [Fact]
-    public void ConfirmReservation_ReservationStatusOtherThanPending_ThrowsInvalidReservationStatusException()
+    public class CancelReservation
     {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        var expireReservationNowDateTime = now.AddHours(1);
-        result.ExpireReservation(expireReservationNowDateTime);
-        var exception = result.ConfirmReservation;
-        Assert.Throws<InvalidReservationStatusException>(exception);
+        [Fact]
+        public void CancelReservation_ReservationStatusIsExpired_ThrowsInvalidReservationStatusException()
+        {
+            var result = NewReservation();
+            result.ExpireReservation(Now.AddHours(1));
+            var exception = () => result.CancelReservation(UserId,ScreeningDate, Now);
+            Assert.Throws<InvalidReservationStatusException>(exception);
+        }
+
+        [Fact]
+        public void CancelReservation_NowDateGreaterThanScreeningDate_ThrowsScreeningAlreadyStartedException()
+        {
+            var result = NewReservation();
+            result.ConfirmReservation();
+            var exception = () => result.CancelReservation(UserId,ScreeningDate, ScreeningDate.AddHours(1));
+            Assert.Throws<ScreeningAlreadyStartedException>(exception);
+        }
+
+        [Fact]
+        public void CancelReservation_NowAfterCancellationDeadline_ThrowsCancellationDeadlinePassedException()
+        {
+            var result = NewReservation();
+            result.ConfirmReservation();
+            var exception = () => result.CancelReservation(UserId, ScreeningDate, ScreeningDate.AddMinutes(-10));
+            Assert.Throws<CancellationDeadlinePassedException>(exception);
+        }
+
+        [Fact]
+        public void CancelReservation_NowEqualsCancellationDeadline_ThrowsCancellationDeadlinePassedException()
+        {
+            var result = NewReservation();
+            result.ConfirmReservation();
+            var exception = () => result.CancelReservation(UserId, ScreeningDate, ScreeningDate.AddMinutes(-30));
+            Assert.Throws<CancellationDeadlinePassedException>(exception);
+        }
+
+        [Fact]
+        public void CancelReservation_ReservationNotOwnedByUserId_ThrowsReservationNotOwnedByUserException()
+        {
+            var result = NewReservation();
+            result.ConfirmReservation();
+            var exception = () => result.CancelReservation(Guid.NewGuid(), ScreeningDate, ScreeningDate.AddHours(-1));
+            Assert.Throws<ReservationNotOwnedByUserException>(exception);
+        }
+
+        [Fact]
+        public void CancelReservation_SuccessfullyConfirmReservation_ChangeReservationStatusOnCancelled()
+        {
+            var result = NewReservation();
+            result.ConfirmReservation();
+            result.CancelReservation(UserId, ScreeningDate, ScreeningDate.AddHours(-1));
+            Assert.Equal(ReservationStatus.Cancelled, result.Status);
+        }
     }
-
-    [Fact]
-    public void ConfirmReservation_SuccessfullyConfirmReservation_ChangeReservationStatusOnConfirmed()
-    {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        result.ConfirmReservation();
-        Assert.Equal(ReservationStatus.Confirmed, result.Status);
-    }
-
-    #endregion
-
-    #region CancelReservation
-
-    [Fact]
-    public void CancelReservation_ReservationStatusOtherThanConfirmed_ThrowsInvalidReservationStatusException()
-    {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningDate = DateTime.UtcNow;
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        var expireReservationNowDateTime = now.AddHours(1);
-        result.ExpireReservation(expireReservationNowDateTime);
-        var exception = () => result.CancelReservation(userId,screeningDate, now);
-        Assert.Throws<InvalidReservationStatusException>(exception);
-    }
-
-    [Fact]
-    public void CancelReservation_NowDateGreaterThanScreeningDate_ThrowsScreeningAlreadyStartedException()
-    {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningDate = now.AddHours(-1);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        result.ConfirmReservation();
-        var exception = () => result.CancelReservation(userId,screeningDate, now);
-        Assert.Throws<ScreeningAlreadyStartedException>(exception);
-    }
-
-    [Fact]
-    public void CancelReservation_NowAfterCancellationDeadline_ThrowsCancellationDeadlinePassedException()
-    {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningDate = now.AddMinutes(10);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        result.ConfirmReservation();
-        var exception = () => result.CancelReservation(userId, screeningDate, now);
-        Assert.Throws<CancellationDeadlinePassedException>(exception);
-    }
-
-    [Fact]
-    public void CancelReservation_NowEqualsCancellationDeadline_ThrowsCancellationDeadlinePassedException()
-    {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningDate = now.AddMinutes(30);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        result.ConfirmReservation();
-        var exception = () => result.CancelReservation(userId, screeningDate, now);
-        Assert.Throws<CancellationDeadlinePassedException>(exception);
-    }
-
-    [Fact]
-    public void CancelReservation_ReservationNotOwnedByUserId_ThrowsReservationNotOwnedByUserException()
-    {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningDate = now.AddHours(1);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var anotherUserId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        result.ConfirmReservation();
-        var exception = () => result.CancelReservation(anotherUserId, screeningDate, now);
-        Assert.Throws<ReservationNotOwnedByUserException>(exception);
-    }
-
-    [Fact]
-    public void CancelReservation_SuccessfullyConfirmReservation_ChangeReservationStatusOnCancelled()
-    {
-        var now = DateTime.UtcNow;
-        var reservationDate = now.AddMinutes(-10);
-        var screeningDate = now.AddHours(1);
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var result = Reservation.Create(Guid.NewGuid(), now, screeningId, reservationDate, seatId, userId);
-        result.ConfirmReservation();
-        result.CancelReservation(userId, screeningDate, now);
-        Assert.Equal(ReservationStatus.Cancelled, result.Status);
-    }
-
-    #endregion
 }
