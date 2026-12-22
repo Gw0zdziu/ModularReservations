@@ -1,56 +1,76 @@
 using ModularReservations.Reservations.Application.Exceptions;
 using ModularReservations.Reservations.Application.IntegrationEvents.PaymentCompleted;
 using ModularReservations.Reservations.Domain.Aggregates;
+using ModularReservations.Reservations.Domain.Exceptions.Reservations;
 using ModularReservations.Reservations.Domain.Interfaces.Repositories;
 using ModularReservations.Reservations.Domain.Statuses;
 using ModularReservations.Shared.UnitOfWorks;
+using ModularReservations.Reservations.Application.Tests.Helpers;
 using Moq;
 
 namespace ModularReservations.Reservations.Application.Tests.IntegrationEvents;
 
 public class PaymentCompletedEventHandlerTests
 {
+    private static readonly Guid ReservationId = Guid.NewGuid();
+    private static readonly Guid ScreeningId = Guid.NewGuid();
+    private static readonly Guid SeatId = Guid.NewGuid();
+    private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly Guid MessageId = Guid.NewGuid();
+    private static readonly DateTime Now = new(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime ReservationDate = new(2026, 1, 10, 11, 55, 0, DateTimeKind.Utc);
+
+    private readonly Mock<IReservationRepository> _reservationRepository = new();
+    private readonly Mock<IUnitOfWork> _unitOfWork = new();
+
+    private PaymentCompletedEventHandler NewHandler() =>
+        new(_reservationRepository.Object, _unitOfWork.Object);
+
+    private static PaymentCompletedEvent NewEvent() => new(ReservationId);
+
+    private static Reservation NewPendingReservation() =>
+        Reservation.Create(ReservationId, Now, ScreeningId, ReservationDate, SeatId, UserId);
+
     [Fact]
-    public async Task HandleAsync_ReservationIsNull_ThrowsReservationNotFoundException()
+    public async Task HandleAsync_ReservationNotFound_ThrowsReservationNotFoundException()
     {
-        var mockReservationRepository = new Mock<IReservationRepository>();
-        var mockUnitOfWork = new Mock<IUnitOfWork>();
-        var reservationId = Guid.NewGuid();
-        var messageId = Guid.NewGuid();
-        var paymentCompletedEvent = new PaymentCompletedEvent(reservationId);
+        _reservationRepository.Setup(x => x.GetByIdAsync(ReservationId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Reservation?)null);
 
+        var result = () => NewHandler().HandleAsync(NewEvent(), MessageId, CancellationToken.None);
 
-        var paymentCompletedEventHandler =
-            new PaymentCompletedEventHandler(mockReservationRepository.Object, mockUnitOfWork.Object);
-        var result = async () =>
-            await paymentCompletedEventHandler.HandleAsync(paymentCompletedEvent, messageId, CancellationToken.None);
-        await Assert.ThrowsAsync<ReservationNotFoundException>(result);
+        var exception = await Assert.ThrowsAsync<ReservationNotFoundException>(result);
+        Assert.Equal($"Reservation {ReservationId} not found", exception.Message);
+        _unitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(ReservationStatus.Confirmed)]
+    [InlineData(ReservationStatus.Expired)]
+    [InlineData(ReservationStatus.Cancelled)]
+    public async Task HandleAsync_ReservationNotPending_ThrowsInvalidReservationStatusException(ReservationStatus status)
+    {
+        _reservationRepository.Setup(x => x.GetByIdAsync(ReservationId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(NewPendingReservation().WithStatus(status));
+
+        var result = () => NewHandler().HandleAsync(NewEvent(), MessageId, CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidReservationStatusException>(result);
+        _reservationRepository.Verify(x => x.Update(It.IsAny<Reservation>()), Times.Never);
+        _unitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task HandleAsync_GetByIdAsyncReturnReservation_ConfirmReservationAndUpdate()
+    public async Task HandleAsync_PendingReservation_ConfirmsUpdatesAndCallsCommitAsync()
     {
-        var mockReservationRepository = new Mock<IReservationRepository>();
-        var mockUnitOfWork = new Mock<IUnitOfWork>();
-        var reservationId = Guid.NewGuid();
-        var messageId = Guid.NewGuid();
-        var screeningId = Guid.NewGuid();
-        var seatId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var now = DateTime.UtcNow;
-        var reservationDate = DateTime.UtcNow;
-        var reservation = Reservation.Create(reservationId, now, screeningId, reservationDate, seatId, userId);
-        mockReservationRepository
-            .Setup(x => x.GetByIdAsync(reservationId, CancellationToken.None))
+        var reservation = NewPendingReservation();
+        _reservationRepository.Setup(x => x.GetByIdAsync(ReservationId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(reservation);
-        mockUnitOfWork
-            .Setup(x => x.CommitAsync(CancellationToken.None));
-        var paymentCompletedEvent = new PaymentCompletedEvent(reservationId);
-        var paymentCompletedEventHandler =
-            new PaymentCompletedEventHandler(mockReservationRepository.Object, mockUnitOfWork.Object);
-        await paymentCompletedEventHandler.HandleAsync(paymentCompletedEvent, messageId, CancellationToken.None);
+
+        await NewHandler().HandleAsync(NewEvent(), MessageId, CancellationToken.None);
+
         Assert.Equal(ReservationStatus.Confirmed, reservation.Status);
-        mockReservationRepository.Verify(x => x.Update(reservation), Times.Once);
-        mockUnitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+        _reservationRepository.Verify(x => x.Update(reservation), Times.Once);
+        _unitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }
