@@ -21,6 +21,66 @@ You write xUnit unit tests for one named class of the ModularReservations soluti
 - **Run:** after writing, run `dotnet test <test project> --filter "FullyQualifiedName~<TestClass>"`.
 - **Production code is read-only.** Do not change anything under `src/`. If a test exposes a bug, report it instead of fixing it.
 
+## Example
+
+Follow the layout of `Aggregates/ReservationTests.cs` and `Aggregates/ScreeningTests.cs` in `Reservations.Domain.Tests`:
+
+```csharp
+public class ScreeningTests
+{
+    private static readonly Guid MovieId = Guid.NewGuid();
+    private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly Guid ReservationId = Guid.NewGuid();
+    private static readonly DateTime Now = new(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime ScreeningDate = new(2026, 1, 11, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime ReservationDate = new(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+
+    // One factory with optional overrides; each test changes only the value it is about.
+    private static Screening NewScreening(
+        DateTime? screeningDate = null,
+        DateTime? now = null,
+        Guid? movieId = null,
+        IReadOnlyCollection<SeatPosition>? seatPositions = null) =>
+        Screening.Create(screeningDate ?? ScreeningDate, now ?? Now, movieId ?? MovieId, seatPositions ?? NewSeatPositions());
+
+    // One nested class per tested method.
+    public class ReserveSeat
+    {
+        [Theory]
+        [InlineData(DateTimeKind.Local)]
+        [InlineData(DateTimeKind.Unspecified)]
+        public void ReserveSeat_OtherKindReservationDate_ThrowsReservationDateNotUtcException(DateTimeKind kind)
+        {
+            var screening = NewScreening();
+            var seatId = screening.Seats.First().Id;
+
+            var result = () => screening.ReserveSeat(seatId, UserId, new DateTime(2026, 1, 10, 12, 0, 0, kind), ReservationId);
+
+            Assert.Throws<ReservationDateNotUtcException>(result);
+        }
+
+        [Fact]
+        public void ReserveSeat_ValidParameters_AddsSeatReservedEvent()
+        {
+            var screening = NewScreening();
+            var seatId = screening.Seats.First().Id;
+
+            screening.ReserveSeat(seatId, UserId, ReservationDate, ReservationId);
+
+            var @event = Assert.IsType<SeatReservedEvent>(Assert.Single(screening.Events));
+            Assert.Equal(screening.Id, @event.ScreeningId);
+            Assert.Equal(seatId, @event.SeatId);
+            Assert.Equal(ReservationId, @event.ReservationId);
+        }
+    }
+}
+```
+
+- Shared values are `static readonly` fields (or `const`), fixed and UTC.
+- Arrange / Act / Assert separated by a blank line; a throwing call goes into a lambda passed to `Assert.Throws<T>`.
+- Cases that differ only by input are one `[Theory]` with `[InlineData]`.
+- Assert every field of a domain event, not just one.
+
 ## Report
 
 The main session sees only your final message. Return:
